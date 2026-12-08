@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schema">
+<meta name="theme-color" content="#f6f7f9">
+<title>Arbetsschema</title>
+<script>
+  // Sätt tema innan sidan ritas, så den inte blinkar vit i mörkt läge.
+  (function () {
+    let t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb; --hover: #eef2ff;
+    --f: #fde68a; --e: #fdba74; --n: #a5b4fc; --F: #facc15; --N: #818cf8; --L: #e5f6ea;
+    --day-name: #374151; --day-date: #4b5563; --day-time: #1f2937;
+    --today: #2563eb; --shadow: rgba(0,0,0,.06);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1218; --card: #1a1f29; --text: #e6e8ee; --muted: #9aa3b2; --line: #2c3340; --hover: #252c3a;
+    --f: #6e5c1c; --e: #7c4519; --n: #3d4282; --F: #8c6c08; --N: #4b44c9; --L: #1d3527;
+    --day-name: #d4d8e0; --day-date: #b3bac6; --day-time: #e6e8ee;
+    --today: #60a5fa; --shadow: rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .theme-switch { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 6px 0; cursor: pointer; font: inherit; font-size: .85rem; color: var(--muted); touch-action: manipulation; }
+  .theme-switch .track { width: 44px; height: 24px; border-radius: 99px; background: var(--line); position: relative; transition: background .2s; flex: none; }
+  .theme-switch .knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s; display: grid; place-items: center; font-size: 12px; line-height: 1; }
+  .theme-switch[aria-checked="true"] .track { background: var(--today); }
+  .theme-switch[aria-checked="true"] .knob { transform: translateX(20px); }
+  .theme-switch:focus-visible { outline: 2px solid var(--today); outline-offset: 2px; border-radius: 6px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+
+  .today-card { background: var(--card); border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 3px var(--shadow); margin-bottom: 20px; display: flex; gap: 16px 24px; flex-wrap: wrap; align-items: center; }
+  .today-card .big { font-size: 1.4rem; font-weight: 700; }
+  .today-card .label { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+
+  .nav { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .nav button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; color: var(--text); touch-action: manipulation; }
+  .nav button:hover { background: var(--hover); }
+
+  .week { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px var(--shadow); }
+  .week.current { outline: 2px solid var(--today); }
+  .week-head { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
+  .week-head .dates { font-weight: 700; }
+  .week-head .rot { color: var(--muted); font-size: .9rem; }
+  .badge { background: var(--today); color: var(--bg); font-size: .7rem; padding: 2px 8px; border-radius: 99px; margin-right: 8px; vertical-align: middle; }
+
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .day { border-radius: 8px; padding: 8px 4px; text-align: center; min-height: 74px; }
+  .day .dn { font-size: .75rem; color: var(--day-name); }
+  .day .dt { font-size: .75rem; color: var(--day-date); }
+  .day .sh { font-weight: 700; font-size: 1.05rem; margin-top: 4px; }
+  .day .tm { font-size: .7rem; color: var(--day-time); white-space: nowrap; }
+  .day.today { outline: 3px solid var(--today); outline-offset: -3px; }
+  .day.past { opacity: .5; }
+  .s-f { background: var(--f); } .s-e { background: var(--e); } .s-n { background: var(--n); }
+  .s-F { background: var(--F); } .s-N { background: var(--N); color: #fff; } .s-N .dn, .s-N .dt, .s-N .tm { color: #eef; }
+  .s-L { background: var(--L); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 24px 0 8px; font-size: .9rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+  /* Phone */
+  @media (max-width: 600px) {
+    main { padding-top: 16px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    h1 { font-size: 1.35rem; }
+    .sub { margin-bottom: 14px; }
+    .today-card { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .today-card .big { font-size: 1.1rem; }
+    .today-card .label { font-size: .72rem; }
+    .today-card .wide { grid-column: 1 / -1; }
+    .nav { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; margin-bottom: 4px; }
+    .nav button { flex: 1; padding: 10px 4px; font-size: .95rem; }
+    .week { padding: 10px 6px; }
+    .week-head { margin: 0 4px 6px; }
+    .week-head .dates { font-size: .95rem; }
+    .week-head .rot { font-size: .8rem; }
+    .days { gap: 3px; }
+    .day { padding: 6px 1px; min-height: 64px; border-radius: 6px; }
+    .day .dn { font-size: .7rem; font-weight: 600; }
+    .day .dt { font-size: .62rem; }
+    .day .sh { font-size: .85rem; margin-top: 3px; }
+    .day .tm { font-size: .58rem; letter-spacing: -.02em; }
+    .day.today { outline-width: 2px; outline-offset: -2px; }
+    .legend { font-size: .82rem; gap: 6px 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Arbetsschema</h1>
+      <p class="sub">Rullande 6-veckorsschema</p>
+    </div>
+    <button class="theme-switch" id="themeSwitch" role="switch" aria-checked="false">
+      <span>Mörkt läge</span>
+      <span class="track"><span class="knob" id="themeKnob">☀️</span></span>
+    </button>
+  </div>
+
+  <div class="today-card" id="todayCard"></div>
+
+  <div class="nav">
+    <button id="prev">&larr; Tidigare</button>
+    <button id="now">Denna vecka</button>
+    <button id="next">Senare &rarr;</button>
+  </div>
+
+  <div id="weeks"></div>
+
+  <div class="legend" id="legend"></div>
+</main>
+
+<script>
+  // Rotationen. Varje vecka är måndag..söndag.
+  const ROTATION = [
+    "nnnnLLL",   // Vecka 1
+    "ffLeeFF",   // Vecka 2
+    "LLLLLLL",   // Vecka 3
+    "LLLLLLL",   // Vecka 4
+    "eeeLnNN",   // Vecka 5
+    "LLfffLL",   // Vecka 6
+  ];
+
+  const SHIFTS = {
+    f: { name: "Förmiddag",   time: "06–14" },
+    e: { name: "Eftermiddag", time: "14–22" },
+    n: { name: "Natt",        time: "22–06" },
+    F: { name: "Lång dag",    time: "06–18" },
+    N: { name: "Lång natt",   time: "18–06" },
+    L: { name: "Ledig",       time: "" },
+  };
+
+  // Ankare: måndagen i en vecka vars schemavecka är känd.
+  // Måndag 7 dec 2026 är "Vecka 4". Ändra dessa två rader om rotationen förskjuts.
+  const ANCHOR_MONDAY = new Date(2026, 11, 7);
+  const ANCHOR_ROT_INDEX = 3; // 0-baserat, alltså 3 = Vecka 4
+
+  const DAY_NAMES = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
+  const MONTHS = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+  const DAY_MS = 86400000;
+
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function mondayOf(d) {
+    const x = startOfDay(d);
+    const dow = (x.getDay() + 6) % 7; // mån = 0
+    x.setDate(x.getDate() - dow);
+    return x;
+  }
+  function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function weeksBetween(a, b) { return Math.round((b - a) / (7 * DAY_MS)); }
+  function rotIndexFor(monday) {
+    const diff = weeksBetween(ANCHOR_MONDAY, monday);
+    return (((ANCHOR_ROT_INDEX + diff) % ROTATION.length) + ROTATION.length) % ROTATION.length;
+  }
+  function shiftOn(date) {
+    const mon = mondayOf(date);
+    const dow = (startOfDay(date).getDay() + 6) % 7;
+    return ROTATION[rotIndexFor(mon)][dow];
+  }
+  function isoWeek(d) {
+    const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = x.getUTCDay() || 7;
+    x.setUTCDate(x.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+    return Math.ceil(((x - yearStart) / DAY_MS + 1) / 7);
+  }
+  const fmt = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+
+  let today = startOfDay(new Date());
+  let thisMonday = mondayOf(today);
+  let offset = 0; // veckor från denna vecka till första visade vecka
+  const WEEKS_SHOWN = 8;
+
+  function describe(code) {
+    const s = SHIFTS[code];
+    return s.time ? `${s.name} (${s.time})` : s.name;
+  }
+
+  function renderToday() {
+    const code = shiftOn(today);
+    const tomorrow = shiftOn(addDays(today, 1));
+    let next = null;
+    for (let i = 1; i <= 42; i++) {
+      const d = addDays(today, i);
+      if (shiftOn(d) !== "L") { next = d; break; }
+    }
+    document.getElementById("todayCard").innerHTML = `
+      <div><div class="label">Idag · Vecka ${rotIndexFor(thisMonday) + 1}</div><div class="big">${describe(code)}</div></div>
+      <div><div class="label">Imorgon</div><div class="big">${describe(tomorrow)}</div></div>
+      <div class="wide"><div class="label">Nästa arbetsdag</div><div class="big">${next ? `${DAY_NAMES[(next.getDay()+6)%7]} ${fmt(next)} · ${describe(shiftOn(next))}` : "–"}</div></div>`;
+  }
+
+  function renderWeeks() {
+    const wrap = document.getElementById("weeks");
+    wrap.innerHTML = "";
+    for (let w = 0; w < WEEKS_SHOWN; w++) {
+      const mon = addDays(thisMonday, (offset + w) * 7);
+      const sun = addDays(mon, 6);
+      const rot = rotIndexFor(mon);
+      const isCurrent = +mon === +thisMonday;
+      const el = document.createElement("div");
+      el.className = "week" + (isCurrent ? " current" : "");
+      let days = "";
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(mon, i);
+        const code = ROTATION[rot][i];
+        const s = SHIFTS[code];
+        const cls = ["day", "s-" + code];
+        if (+d === +today) cls.push("today");
+        else if (d < today) cls.push("past");
+        days += `<div class="${cls.join(" ")}">
+          <div class="dn">${DAY_NAMES[i]}</div>
+          <div class="dt">${fmt(d)}</div>
+          <div class="sh">${code === "L" ? "Ledig" : code}</div>
+          <div class="tm">${s.time}</div>
+        </div>`;
+      }
+      el.innerHTML = `
+        <div class="week-head">
+          <span class="dates">v. ${isoWeek(mon)} · ${fmt(mon)} – ${fmt(sun)}</span>
+          <span class="rot">${isCurrent ? '<span class="badge">denna vecka</span>' : ""}Vecka ${rot + 1}</span>
+        </div>
+        <div class="days">${days}</div>`;
+      wrap.appendChild(el);
+    }
+  }
+
+  function renderLegend() {
+    document.getElementById("legend").innerHTML = Object.entries(SHIFTS).map(([k, s]) =>
+      `<span><i class="s-${k}"></i><b>${k}</b> ${s.name}${s.time ? " " + s.time : ""}</span>`).join("");
+  }
+
+  function renderAll() { renderToday(); renderWeeks(); }
+
+  document.getElementById("prev").onclick = () => { offset -= 4; renderWeeks(); };
+  document.getElementById("next").onclick = () => { offset += 4; renderWeeks(); };
+  document.getElementById("now").onclick  = () => { offset = 0; renderWeeks(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  // Telefoner håller ofta sidan öppen i bakgrunden: uppdatera "idag" när man kommer tillbaka.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const now = startOfDay(new Date());
+    if (+now !== +today) { today = now; thisMonday = mondayOf(today); renderAll(); }
+  });
+
+  // Mörkt läge
+  const themeSwitch = document.getElementById("themeSwitch");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    themeSwitch.setAttribute("aria-checked", t === "dark");
+    document.getElementById("themeKnob").textContent = t === "dark" ? "🌙" : "☀️";
+    themeMeta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  }
+  themeSwitch.onclick = () => {
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("theme", t); } catch (e) {}
+    applyTheme(t);
+  };
+  applyTheme(document.documentElement.dataset.theme);
+
+  renderAll();
+  renderLegend();
+</script>
+</body>
+</html>
